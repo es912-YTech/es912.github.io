@@ -219,3 +219,11 @@ body {
     margin: 10px 0;
     color: var(--secondary-color);
 }
+.log-columns, .log-card .scrollable-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7em;
+    column-gap: 1em;
+    padding-inline: 20px;
+    align-items: center;
+}
+.log-columns { padding-block: 8px; }

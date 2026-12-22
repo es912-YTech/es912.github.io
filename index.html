@@ -51,15 +51,16 @@
         <section class="bottom-section">
             <div class="log-card">
                 <h3>Logs</h3>
+                <div class="log-columns"><strong>Event</strong><strong>Brake Applied</strong></div>
                 <ul class="scrollable-list">
-                    <li id="log1"></li>
-                    <li id="log2"></li>
-                    <li id="log3"></li>
-                    <li id="log4"></li>
-                    <li id="log5"></li>
-                    <li id="log6"></li>
-                    <li id="log7"></li>
-                    <li id="log8"></li>
+                    <li id="log1"><span></span><span></span></li>
+                    <li id="log2"><span></span><span></span></li>
+                    <li id="log3"><span></span><span></span></li>
+                    <li id="log4"><span></span><span></span></li>
+                    <li id="log5"><span></span><span></span></li>
+                    <li id="log6"><span></span><span></span></li>
+                    <li id="log7"><span></span><span></span></li>
+                    <li id="log8"><span></span><span></span></li>
                 </ul>
             </div>
 
@@ -174,13 +175,13 @@
       // 更新違規紀錄
       function updateViolation(data) {
           const logs = Array.isArray(data.Log) ? data.Log : [];
-          const latest9 = logs.slice(-9).reverse(); // 取最新的9筆紀錄並反轉順序
-          const translated = latest9.map(translateLog);
+          const latest = logs.slice(-refs.logs.length).reverse();
           refs.logs.forEach((el, i) => {
-              const text = translated[i] || '';
-              if (el && el.textContent !== text) {
-                  el.textContent = text;
-              }
+              const entry = latest[i];
+              const message = typeof entry === 'string' ? entry : entry?.message;
+              const brake = entry?.can?.brakeApplied;
+              el.children[0].textContent = translateLog(message || '');
+              el.children[1].textContent = typeof brake === 'boolean' ? (brake ? 'Yes' : 'No') : '';
           });
       }
 
