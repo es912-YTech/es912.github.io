@@ -222,3 +222,13 @@ body {
     margin: 10px 0;
     color: var(--secondary-color);
 }
+.warning-heading th {
+    padding: 10px;
+    background: #e0e8ee;
+    text-align: left;
+}
+#warning-brake {
+    font-size: 1.3em;
+}
+#warning-brake[data-response="Yes"] { color: #126138; }
+#warning-brake[data-response="No"] { color: #a12625; }
