@@ -51,16 +51,12 @@
         <section class="bottom-section">
             <div class="log-card">
                 <h3>Events and Vehicle Responses</h3>
-                <ul class="scrollable-list">
-                    <li id="log1"></li>
-                    <li id="log2"></li>
-                    <li id="log3"></li>
-                    <li id="log4"></li>
-                    <li id="log5"></li>
-                    <li id="log6"></li>
-                    <li id="log7"></li>
-                    <li id="log8"></li>
-                </ul>
+                <div class="event-scroll">
+                    <table class="event-table" aria-label="Events and Vehicle Responses">
+                        <thead><tr><th scope="col">Brake Applied</th><th scope="col">Event and Response</th></tr></thead>
+                        <tbody id="event-rows"></tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="summary-card">
@@ -103,8 +99,7 @@
           Point: document.getElementById("Point"),
           CarImg: document.getElementById("CarImg"),
           DriverImg: document.getElementById("DriverImg"),
-          // get actual list items present in DOM (avoids mismatch between code and HTML)
-          logs: Array.from(document.querySelectorAll('.scrollable-list li')),
+          eventRows: document.getElementById('event-rows'),
           loadingText: document.getElementById("loading-text")
       };
 
@@ -134,35 +129,27 @@
       // 更新違規紀錄
       function updateViolation(data) {
           const logs = data.Log && typeof data.Log === 'object' ? Object.values(data.Log) : [];
-          const latest = logs.filter(Boolean).slice(-refs.logs.length).reverse();
-          refs.logs.forEach((el, i) => {
-              const event = latest[i];
-              if (!event || typeof event === 'string') {
-                  el.textContent = event ? translateLog(event) : '';
-                  return;
+          const rows = document.createDocumentFragment();
+          for (const event of logs.filter(Boolean).slice(-8).reverse()) {
+              const row = document.createElement('tr');
+              rows.append(row);
+              const brake = row.insertCell();
+              const description = row.insertCell();
+              if (typeof event === 'string') {
+                  description.textContent = translateLog(event);
+                  continue;
               }
+              if (typeof event.braking === 'boolean') brake.textContent = event.braking ? 'Yes' : 'No';
               const heading = document.createElement('strong');
               heading.textContent = event.time + ' · ' + translateLog(event.name);
-              const collisionWarning = event.name === '車距過近';
               const details = document.createElement('span');
               const trend = event.speedAfter < event.speedBefore ? 'Slowed down' : 'No decrease in speed';
               const speeds = event.speedBefore.toFixed(2) + ' → ' + event.speedAfter.toFixed(2) + ' km/h';
-              details.textContent = (collisionWarning ? '' : (event.braking ? 'Brake applied | ' : 'Brake not applied | ')) + trend +
+              details.textContent = trend +
                   ' (' + speeds + ') | ' + (event.laneCorrection ? 'Steering correction: ' : 'Steering angle: ') + event.steering + '°';
-              if (collisionWarning && typeof event.braking === 'boolean') {
-                  const brake = document.createElement('strong');
-                  brake.className = 'event-brake';
-                  brake.textContent = event.braking ? 'Brake: Yes' : 'Brake: No';
-                  const description = document.createElement('div');
-                  description.append(heading, details);
-                  const row = document.createElement('div');
-                  row.className = 'collision-event';
-                  row.append(brake, description);
-                  el.replaceChildren(row);
-              } else {
-                  el.replaceChildren(heading, details);
-              }
-          });
+              description.append(heading, details);
+          }
+          refs.eventRows.replaceChildren(rows);
       }
 
       // 顯示/隱藏載入狀態

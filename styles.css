@@ -156,32 +156,13 @@ body {
     border-top-right-radius: var(--border-radius);
     text-align: center;
 }
-.log-card .scrollable-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    height: calc(8 * 40px + 8 * 8px); /* 調整為 10 行 */
-    overflow-y: auto;
-}
-.scrollable-list li {
-    background: var(--light-gray);
-    margin: 4px 0;
-    /* 固定行高並置中 */
-    min-height: 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 4px;
-    padding: 8px 20px;
-    border-radius: var(--border-radius);
-    word-break: break-all;
-    transition: background-color var(--transition-speed);
-    margin: 7px 0; /* 增加上下間距 */
-}
-.scrollable-list li:hover {
-    background-color: #d1ecf1;
-}
+.event-scroll { max-height: 24rem; overflow: auto; }
+.event-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.event-table th, .event-table td { padding: 10px 12px; text-align: left; }
+.event-table th { position: sticky; top: 0; background: #e4edf2; }
+.event-table td { border-bottom: 1px solid #dae2e5; }
+.event-table td:first-child { font-weight: bold; }
+.event-table td span { display: block; margin-top: 4px; }
 
 /* ===== 違規與狀態統計 ===== */
 .summary-wrapper {
@@ -221,19 +202,4 @@ body {
     text-align: center;
     margin: 10px 0;
     color: var(--secondary-color);
-}
-.collision-event {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    align-items: center;
-    gap: 12px;
-}
-.event-brake {
-    padding-right: 12px;
-    border-right: 1px solid #aab7bf;
-    white-space: nowrap;
-}
-.collision-event span {
-    display: block;
-    margin-top: 4px;
 }
