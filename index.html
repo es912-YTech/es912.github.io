@@ -53,7 +53,7 @@
                 <h3>Events and Vehicle Responses</h3>
                 <div class="event-scroll">
                     <table class="event-table" aria-label="Events and Vehicle Responses">
-                        <thead><tr><th scope="col">Event</th><th scope="col">Brake Applied at Warning</th></tr></thead>
+                        <thead><tr><th scope="col">Date and Time</th><th scope="col">Event</th><th scope="col">Vehicle Response</th></tr></thead>
                         <tbody id="event-rows"></tbody>
                     </table>
                 </div>
@@ -133,26 +133,20 @@
           for (const event of logs.filter(Boolean).slice(-8).reverse()) {
               const row = document.createElement('tr');
               rows.append(row);
+              const dateCell = row.insertCell();
               const eventCell = row.insertCell();
               const brake = row.insertCell();
               if (typeof event === 'string') {
                   const legacy = event.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(.+)$/);
                   eventCell.textContent = legacy ? translateLog(legacy[2]) : translateLog(event);
-                  if (legacy) {
-                      const time = document.createElement('span');
-                      time.textContent = legacy[1];
-                      eventCell.append(time);
-                  }
+                  if (legacy) dateCell.textContent = legacy[1];
                   continue;
               }
               if (event.name === '車距過近' && typeof event.braking === 'boolean') {
-                  brake.textContent = event.braking ? 'Yes' : 'No';
+                  brake.textContent = event.braking ? 'Brake applied' : 'Brake not applied';
               }
-              const heading = document.createElement('strong');
-              heading.textContent = translateLog(event.name);
-              const time = document.createElement('span');
-              time.textContent = event.time;
-              eventCell.append(heading, time);
+              dateCell.textContent = event.time;
+              eventCell.textContent = translateLog(event.name);
           }
           refs.eventRows.replaceChildren(rows);
       }
