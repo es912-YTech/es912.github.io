@@ -79,6 +79,16 @@
                     </table>
                 </div>
 
+                <div class="summary-card">
+                    <h3>Simulated CAN signals</h3>
+                    <table>
+                        <tr><td>Brake pedal</td><td id="can-brake">—</td></tr>
+                        <tr><td>Accelerator pedal</td><td id="can-throttle">—</td></tr>
+                        <tr><td>Steering angle</td><td id="can-steering">—</td></tr>
+                        <tr><td>Gear</td><td id="can-gear">—</td></tr>
+                    </table>
+                </div>
+
                 <!-- Driver State Summary Section -->
                 <div class="summary-card state-card">
                     <h3>Driver Status Summary</h3>
@@ -206,6 +216,11 @@
       setLoading(true);
       onValue(dbRef(db, `/ID/${driverID}`), snap => {
           setLoading(false);
+          const signals = snap.child('CAN').val() || {};
+          for (const [key, unit] of Object.entries({brake: '%', throttle: '%', steering: '°', gear: ''})) {
+              document.getElementById('can-' + key).textContent =
+                  signals[key] == null ? '—' : signals[key] + unit;
+          }
           if (!snap.exists()) return;
           const data = snap.val();
           refs.CarBrand.textContent = data.CarBrand || '---';
