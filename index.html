@@ -53,7 +53,7 @@
                 <h3>Events and Vehicle Responses</h3>
                 <div class="event-scroll">
                     <table class="event-table" aria-label="Events and Vehicle Responses">
-                        <thead><tr><th scope="col">Brake Applied</th><th scope="col">Event and Response</th></tr></thead>
+                        <thead><tr><th scope="col">Event</th><th scope="col">Brake Applied</th><th scope="col">Speed and Steering</th></tr></thead>
                         <tbody id="event-rows"></tbody>
                     </table>
                 </div>
@@ -133,21 +133,31 @@
           for (const event of logs.filter(Boolean).slice(-8).reverse()) {
               const row = document.createElement('tr');
               rows.append(row);
+              const eventCell = row.insertCell();
               const brake = row.insertCell();
               const description = row.insertCell();
               if (typeof event === 'string') {
-                  description.textContent = translateLog(event);
+                  const legacy = event.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(.+)$/);
+                  eventCell.textContent = legacy ? translateLog(legacy[2]) : translateLog(event);
+                  if (legacy) {
+                      const time = document.createElement('span');
+                      time.textContent = legacy[1];
+                      eventCell.append(time);
+                  }
                   continue;
               }
               if (typeof event.braking === 'boolean') brake.textContent = event.braking ? 'Yes' : 'No';
               const heading = document.createElement('strong');
-              heading.textContent = event.time + ' · ' + translateLog(event.name);
+              heading.textContent = translateLog(event.name);
+              const time = document.createElement('span');
+              time.textContent = event.time;
+              eventCell.append(heading, time);
               const details = document.createElement('span');
               const trend = event.speedAfter < event.speedBefore ? 'Slowed down' : 'No decrease in speed';
               const speeds = event.speedBefore.toFixed(2) + ' → ' + event.speedAfter.toFixed(2) + ' km/h';
               details.textContent = trend +
                   ' (' + speeds + ') | ' + (event.laneCorrection ? 'Steering correction: ' : 'Steering angle: ') + event.steering + '°';
-              description.append(heading, details);
+              description.append(details);
           }
           refs.eventRows.replaceChildren(rows);
       }
