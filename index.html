@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-TW">
 
 <head>
     <meta charset="utf-8">
@@ -50,23 +50,61 @@
         <!-- Violation and Driver State Summary Section -->
         <section class="bottom-section">
             <div class="log-card">
-                <h3>Events and Vehicle Responses</h3>
-                <div class="event-scroll">
-                    <table class="event-table" aria-label="Events and Vehicle Responses">
-                        <thead><tr><th scope="col">Date and Time</th><th scope="col">Event</th><th scope="col">Vehicle Response</th></tr></thead>
-                        <tbody id="event-rows"></tbody>
-                    </table>
-                </div>
+                <h3>Logs</h3>
+                <ul class="scrollable-list">
+                    <li id="log1"></li>
+                    <li id="log2"></li>
+                    <li id="log3"></li>
+                    <li id="log4"></li>
+                    <li id="log5"></li>
+                    <li id="log6"></li>
+                    <li id="log7"></li>
+                    <li id="log8"></li>
+                </ul>
             </div>
 
-            <div class="summary-card">
-                <h3>Vehicle Status</h3>
-                <table>
-                    <tr><td>Speed</td><td id="can-speed">—</td></tr>
-                    <tr><td>Brake Applied</td><td id="can-brake">—</td></tr>
-                    <tr><td>Steering Angle</td><td id="can-steering">—</td></tr>
-                    <tr><td>Gear</td><td id="can-gear">—</td></tr>
-                </table>
+            <!-- Violation Summary Section -->
+            <div class="summary-wrapper">
+                <div class="summary-card violation-card">
+                    <h3>Number of violations</h3>
+                    <table>
+                        <tr>
+                            <td>Tailgating</td>
+                            <td><span id="TooClose">0</span> times</td>
+                        </tr>
+                        <tr>
+                            <td>Lane Departure</td>
+                            <td><span id="LanePressingLine">0</span> times</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Driver State Summary Section -->
+                <div class="summary-card state-card">
+                    <h3>Driver Status Summary</h3>
+                    <table>
+                        <tr>
+                            <td>Distractions</td>
+                            <td><span id="Distractions">0</span> times</td>
+                        </tr>
+                        <tr>
+                            <td>Fatigue Driving</td>
+                            <td><span id="Nod">0</span> times</td>
+                        </tr>
+                        <tr>
+                            <td>Phone Usage</td>
+                            <td><span id="UsingMobilePhone">0</span> times</td>
+                        </tr>
+                        <tr>
+                            <td>Smoking</td>
+                            <td><span id="Smoke">0</span> times</td>
+                        </tr>
+                        <tr>
+                            <td>Unbuckled</td>
+                            <td><span id="SeatBelt">0</span> times</td>
+                        </tr>
+                    </table>
+                </div>
             </div>
         </section>
     </div>
@@ -97,9 +135,17 @@
           DriverID: document.getElementById("DriverID"),
           DriverBirthday: document.getElementById("DriverBirthday"),
           Point: document.getElementById("Point"),
+          TooClose: document.getElementById("TooClose"),
+          LanePressingLine: document.getElementById("LanePressingLine"),
+          Distractions: document.getElementById("Distractions"),
+          Nod: document.getElementById("Nod"),
+          UsingMobilePhone: document.getElementById("UsingMobilePhone"),
+          Smoke: document.getElementById("Smoke"),
+          SeatBelt: document.getElementById("SeatBelt"),
           CarImg: document.getElementById("CarImg"),
           DriverImg: document.getElementById("DriverImg"),
-          eventRows: document.getElementById('event-rows'),
+          // get actual list items present in DOM (avoids mismatch between code and HTML)
+          logs: Array.from(document.querySelectorAll('.scrollable-list li')),
           loadingText: document.getElementById("loading-text")
       };
 
@@ -127,27 +173,26 @@
 
       // 更新違規紀錄
       function updateViolation(data) {
-          const logs = data.Log && typeof data.Log === 'object' ? Object.values(data.Log) : [];
-          const rows = document.createDocumentFragment();
-          for (const event of logs.filter(Boolean).slice(-8).reverse()) {
-              const row = document.createElement('tr');
-              rows.append(row);
-              const dateCell = row.insertCell();
-              const eventCell = row.insertCell();
-              const brake = row.insertCell();
-              if (typeof event === 'string') {
-                  const legacy = event.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(.+)$/);
-                  eventCell.textContent = legacy ? translateLog(legacy[2]) : translateLog(event);
-                  if (legacy) dateCell.textContent = legacy[1];
-                  continue;
+          const logs = Array.isArray(data.Log) ? data.Log : [];
+          const latest9 = logs.slice(-9).reverse(); // 取最新的9筆紀錄並反轉順序
+          const translated = latest9.map(translateLog);
+          refs.logs.forEach((el, i) => {
+              const text = translated[i] || '';
+              if (el && el.textContent !== text) {
+                  el.textContent = text;
               }
-              if (event.name === '車距過近' && typeof event.braking === 'boolean') {
-                  brake.textContent = event.braking ? 'Brake applied' : 'Brake not applied';
-              }
-              dateCell.textContent = event.time;
-              eventCell.textContent = translateLog(event.name);
-          }
-          refs.eventRows.replaceChildren(rows);
+          });
+      }
+
+      // 更新違規次數
+      function updateViolationTimes(data) {
+          refs.TooClose.textContent = data.TooClose ?? "---";
+          refs.LanePressingLine.textContent = data.LanePressingLine ?? "---";
+          refs.Distractions.textContent = data.Distractions ?? "---";
+          refs.Nod.textContent = data.Nod ?? "---";
+          refs.UsingMobilePhone.textContent = data.UsingMobilePhone ?? "---";
+          refs.Smoke.textContent = data.Smoke ?? "---";
+          refs.SeatBelt.textContent = data.SeatBelt ?? "---";
       }
 
       // 顯示/隱藏載入狀態
@@ -161,13 +206,6 @@
       setLoading(true);
       onValue(dbRef(db, `/ID/${driverID}`), snap => {
           setLoading(false);
-          const signals = snap.child('CAN').val() || {};
-          document.getElementById('can-brake').textContent =
-              signals.brake == null ? '—' : (signals.brake ? 'Yes' : 'No');
-          for (const [key, unit] of Object.entries({speed: ' km/h', steering: '°', gear: ''})) {
-              document.getElementById('can-' + key).textContent =
-                  signals[key] == null ? '—' : signals[key] + unit;
-          }
           if (!snap.exists()) return;
           const data = snap.val();
           refs.CarBrand.textContent = data.CarBrand || '---';
@@ -175,7 +213,7 @@
           refs.DriverID.textContent = driverID;
           refs.DriverBirthday.textContent = data.DriverBirthday || '---';
           refs.Point.textContent = data.Point ?? '--';
-
+          updateViolationTimes(data.Violation);
 
           // 下載並顯示車輛圖片和駕駛人圖片
           if (data.CarImgURL) {
