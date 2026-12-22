@@ -137,7 +137,7 @@
           refs.logs.forEach((el, i) => {
               const event = latest[i];
               if (!event || typeof event === 'string') {
-                  el.textContent = event ? translateLog(event) + '（無當時車況紀錄）' : '';
+                  el.textContent = event ? translateLog(event) : '';
                   return;
               }
               const heading = document.createElement('strong');
