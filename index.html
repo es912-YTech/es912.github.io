@@ -110,7 +110,7 @@
 
       // 中->英 翻譯表（根據需要擴充）
       const translations = {
-          "車距過近": "Tailgating",
+          "車距過近": "Forward Collision Warning",
           "壓車道線": "Lane departure",
           "分心": "Distraction",
           "打瞌睡": "Drowsiness",
@@ -143,10 +143,14 @@
               }
               const heading = document.createElement('strong');
               heading.textContent = event.time + ' · ' + translateLog(event.name);
+              const collisionWarning = event.name === '車距過近';
+              if (collisionWarning && typeof event.braking === 'boolean') {
+                  heading.textContent += ' — Brake at warning: ' + (event.braking ? 'Applied' : 'Not applied');
+              }
               const details = document.createElement('span');
               const trend = event.speedAfter < event.speedBefore ? 'Slowed down' : 'No decrease in speed';
               const speeds = event.speedBefore.toFixed(2) + ' → ' + event.speedAfter.toFixed(2) + ' km/h';
-              details.textContent = (event.braking ? 'Brake applied' : 'Brake not applied') + ' | ' + trend +
+              details.textContent = (collisionWarning ? '' : (event.braking ? 'Brake applied | ' : 'Brake not applied | ')) + trend +
                   ' (' + speeds + ') | ' + (event.laneCorrection ? 'Steering correction: ' : 'Steering angle: ') + event.steering + '°';
               el.replaceChildren(heading, details);
           });
