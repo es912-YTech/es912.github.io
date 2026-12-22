@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="en">
 
 <head>
     <meta charset="utf-8">
@@ -50,7 +50,7 @@
         <!-- Violation and Driver State Summary Section -->
         <section class="bottom-section">
             <div class="log-card">
-                <h3>事件與當時的車輛動作（模擬）</h3>
+                <h3>Events and Vehicle Responses</h3>
                 <ul class="scrollable-list">
                     <li id="log1"></li>
                     <li id="log2"></li>
@@ -63,13 +63,13 @@
                 </ul>
             </div>
 
-            <div class="summary-card" lang="zh-Hant">
-                <h3>車輛行駛狀態</h3>
+            <div class="summary-card">
+                <h3>Vehicle Status</h3>
                 <table>
-                    <tr><td>車速</td><td id="can-speed">—</td></tr>
-                    <tr><td>是否踩煞車</td><td id="can-brake">—</td></tr>
-                    <tr><td>方向盤角度</td><td id="can-steering">—</td></tr>
-                    <tr><td>檔位</td><td id="can-gear">—</td></tr>
+                    <tr><td>Speed</td><td id="can-speed">—</td></tr>
+                    <tr><td>Brake Applied</td><td id="can-brake">—</td></tr>
+                    <tr><td>Steering Angle</td><td id="can-steering">—</td></tr>
+                    <tr><td>Gear</td><td id="can-gear">—</td></tr>
                 </table>
             </div>
         </section>
@@ -113,6 +113,7 @@
           "車距過近": "Tailgating",
           "壓車道線": "Lane departure",
           "分心": "Distraction",
+          "打瞌睡": "Drowsiness",
           "疲勞駕駛": "Fatigue driving",
           "使用手機": "Phone use",
           "抽菸": "Smoking",
@@ -141,12 +142,12 @@
                   return;
               }
               const heading = document.createElement('strong');
-              heading.textContent = event.time + '　' + event.name;
+              heading.textContent = event.time + ' · ' + translateLog(event.name);
               const details = document.createElement('span');
-              const trend = event.speedAfter < event.speedBefore ? '有減速' : '未減速';
+              const trend = event.speedAfter < event.speedBefore ? 'Slowed down' : 'No decrease in speed';
               const speeds = event.speedBefore.toFixed(2) + ' → ' + event.speedAfter.toFixed(2) + ' km/h';
-              details.textContent = (event.braking ? '有踩煞車' : '沒有踩煞車') + ' ｜ ' + trend +
-                  '（' + speeds + '） ｜ ' + (event.laneCorrection ? '修正方向 ' : '方向盤 ') + event.steering + '°';
+              details.textContent = (event.braking ? 'Brake applied' : 'Brake not applied') + ' | ' + trend +
+                  ' (' + speeds + ') | ' + (event.laneCorrection ? 'Steering correction: ' : 'Steering angle: ') + event.steering + '°';
               el.replaceChildren(heading, details);
           });
       }
@@ -164,7 +165,7 @@
           setLoading(false);
           const signals = snap.child('CAN').val() || {};
           document.getElementById('can-brake').textContent =
-              signals.brake == null ? '—' : (signals.brake ? '有' : '沒有');
+              signals.brake == null ? '—' : (signals.brake ? 'Yes' : 'No');
           for (const [key, unit] of Object.entries({speed: ' km/h', steering: '°', gear: ''})) {
               document.getElementById('can-' + key).textContent =
                   signals[key] == null ? '—' : signals[key] + unit;
