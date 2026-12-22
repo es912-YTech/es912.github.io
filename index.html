@@ -66,12 +66,8 @@
             <div class="summary-card">
                 <h3>Vehicle Status</h3>
                 <table>
-                    <tr class="warning-heading"><th colspan="2">Latest Forward Collision Warning</th></tr>
-                    <tr><td>Brake applied at warning?</td><td><strong id="warning-brake">—</strong></td></tr>
-                    <tr><td>Warning time</td><td id="warning-time">—</td></tr>
-                    <tr class="warning-heading"><th colspan="2">Live Vehicle Data</th></tr>
                     <tr><td>Speed</td><td id="can-speed">—</td></tr>
-                    <tr><td>Brake applied now?</td><td id="can-brake">—</td></tr>
+                    <tr><td>Brake Applied</td><td id="can-brake">—</td></tr>
                     <tr><td>Steering Angle</td><td id="can-steering">—</td></tr>
                     <tr><td>Gear</td><td id="can-gear">—</td></tr>
                 </table>
@@ -138,12 +134,6 @@
       // 更新違規紀錄
       function updateViolation(data) {
           const logs = data.Log && typeof data.Log === 'object' ? Object.values(data.Log) : [];
-          const warning = logs.slice().reverse().find(event =>
-              typeof event === 'string' ? event.includes('車距過近') : event?.name === '車距過近');
-          const brake = document.getElementById('warning-brake');
-          brake.textContent = typeof warning?.braking === 'boolean' ? (warning.braking ? 'Yes' : 'No') : '—';
-          brake.dataset.response = brake.textContent;
-          document.getElementById('warning-time').textContent = warning?.time || '—';
           const latest = logs.filter(Boolean).slice(-refs.logs.length).reverse();
           refs.logs.forEach((el, i) => {
               const event = latest[i];
@@ -154,15 +144,24 @@
               const heading = document.createElement('strong');
               heading.textContent = event.time + ' · ' + translateLog(event.name);
               const collisionWarning = event.name === '車距過近';
-              if (collisionWarning && typeof event.braking === 'boolean') {
-                  heading.textContent += ' — Brake at warning: ' + (event.braking ? 'Applied' : 'Not applied');
-              }
               const details = document.createElement('span');
               const trend = event.speedAfter < event.speedBefore ? 'Slowed down' : 'No decrease in speed';
               const speeds = event.speedBefore.toFixed(2) + ' → ' + event.speedAfter.toFixed(2) + ' km/h';
               details.textContent = (collisionWarning ? '' : (event.braking ? 'Brake applied | ' : 'Brake not applied | ')) + trend +
                   ' (' + speeds + ') | ' + (event.laneCorrection ? 'Steering correction: ' : 'Steering angle: ') + event.steering + '°';
-              el.replaceChildren(heading, details);
+              if (collisionWarning && typeof event.braking === 'boolean') {
+                  const brake = document.createElement('strong');
+                  brake.className = 'event-brake';
+                  brake.textContent = event.braking ? 'Brake: Yes' : 'Brake: No';
+                  const description = document.createElement('div');
+                  description.append(heading, details);
+                  const row = document.createElement('div');
+                  row.className = 'collision-event';
+                  row.append(brake, description);
+                  el.replaceChildren(row);
+              } else {
+                  el.replaceChildren(heading, details);
+              }
           });
       }
 
@@ -184,10 +183,7 @@
               document.getElementById('can-' + key).textContent =
                   signals[key] == null ? '—' : signals[key] + unit;
           }
-          if (!snap.exists()) {
-              updateViolation({});
-              return;
-          }
+          if (!snap.exists()) return;
           const data = snap.val();
           refs.CarBrand.textContent = data.CarBrand || '---';
           refs.LicensePlate.textContent = data.LicensePlate || '---';

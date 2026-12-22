@@ -222,13 +222,18 @@ body {
     margin: 10px 0;
     color: var(--secondary-color);
 }
-.warning-heading th {
-    padding: 10px;
-    background: #e0e8ee;
-    text-align: left;
+.collision-event {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: 12px;
 }
-#warning-brake {
-    font-size: 1.3em;
+.event-brake {
+    padding-right: 12px;
+    border-right: 1px solid #aab7bf;
+    white-space: nowrap;
 }
-#warning-brake[data-response="Yes"] { color: #126138; }
-#warning-brake[data-response="No"] { color: #a12625; }
+.collision-event span {
+    display: block;
+    margin-top: 4px;
+}
